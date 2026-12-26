@@ -647,3 +647,78 @@ input {
   max-height: 100%;
   display: block;
 }
+.pick {
+  font-size: 1.18rem;
+  font-weight: 800;
+}
+.extra {
+  font-weight: 750;
+  padding: 12px 4px;
+}
+.extra small {
+  font-size: 0.85rem;
+  margin-top: 3px;
+  font-weight: 450;
+}
+.reps {
+  font-size: 1.22rem;
+  line-height: 1.28;
+  color: var(--p);
+  letter-spacing: -0.02em;
+}
+.item small {
+  font-size: 1.04rem;
+  font-weight: 600;
+  color: #dfdfe5;
+}
+.inputpair input {
+  font-size: 1.45rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+output {
+  text-align: center;
+  padding: 9px;
+  background: #2a1518;
+  color: #ff999d;
+  font-size: 1.05rem;
+  border-radius: 10px;
+  font-weight: 700;
+}
+.recent p {
+  font-size: 0.96rem;
+  line-height: 1.5;
+}
+.recent > div + div {
+  border-top: 1px solid var(--line);
+  padding-top: 9px;
+}
+.loadline {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.loadline label {
+  min-width: 74px;
+}
+.loadline output {
+  flex: 1;
+}
+.logbox .primary {
+  position: static;
+}
+@media (max-height: 860px) {
+  .guide #small {
+    max-width: 136px;
+    margin: 5px 0;
+  }
+  .logbox .loadline label {
+    font-size: 0;
+  }
+  .loadline select {
+    font-size: 1rem;
+  }
+  .logbox {
+    gap: 5px;
+  }
+}

@@ -307,12 +307,17 @@ function valid(s) {
     Object.values(s.choices).every((x) => str(x) && /^[a-z_0-9]+$/.test(x)) &&
       Object.values(s.targets).every((v) => Number.isFinite(v) && v > 0),
   );
-  must(!s.active || Object.hasOwn(s.drafts, s.active));
-  for (let [k, a] of Object.entries(s.drafts)) {
+  must(!s.active || s.drafts[s.active]?.type === s.active);
+  must(
+    new Set(Object.values(s.drafts).map((a) => a.l)).size ===
+      Object.keys(s.drafts).length,
+  );
+  for (let [slot, a] of Object.entries(s.drafts)) {
+    let k = a.type;
     must(
-      k == a.type &&
+      (slot === k || slot === a.l) &&
         (k == "strength"
-          ? a.l == s.next
+          ? P.loop.includes(a.l)
           : k == "optional"
             ? ["Tue", "Thu"].includes(a.l)
             : a.l == "Wall sit"),
@@ -417,6 +422,7 @@ async function init() {
     G = [...new Set(Object.values(E).flatMap((e) => e.needs))];
     S = await openDB();
     committed = S.revision;
+    selected = S.drafts.strength?.l;
     tab = S.next;
     if (S.active && S.drafts[S.active]) {
       type = S.active;
@@ -522,9 +528,83 @@ function makeSet(b) {
     status: {},
   };
 }
+let selected;
+const draftFor = (l) => Object.values(S.drafts).find((a) => a.l === l),
+  labelFor = (l) =>
+    l === "Tue"
+      ? "Option 1"
+      : l === "Thu"
+        ? "Option 2"
+        : P.loop.includes(l)
+          ? "Workout " + l
+          : esc(l),
+  repTag = (t) => '<strong class="reps">' + t + "</strong>";
+function compactResults(sets) {
+  let first = sets[0],
+    side = sides(first)[0];
+  if (
+    sets.length > 1 &&
+    sets.every(
+      (q) =>
+        !uneven(q) &&
+        complete(q) &&
+        q.unit === first.unit &&
+        q.values[key(q, "Left")] === first.values[key(first, "Left")],
+    ) &&
+    !band(first)
+  ) {
+    let sample = clone(first);
+    for (let s of sides(sample))
+      sample.values["result" + s] = sets
+        .map((q) => q.values["result" + side])
+        .join(", ");
+    return describe(sample);
+  }
+  return sets.map(describe).join(" · ");
+}
+function recent(l) {
+  let list = S.history.filter((a) => a.l === l).slice(0, 3);
+  if (!list.length) return p("No history yet for " + labelFor(l) + ".");
+  return (
+    '<section class="card stack recent">' +
+    split(
+      "<h3>Recent · " + labelFor(l) + "</h3>",
+      btn("Details", () => session(list[0]), "text"),
+    ) +
+    p(date(list[0].end) + " · " + count(list[0]) + " sets") +
+    join(list[0].slots, (b) => {
+      let sets = b.sets.filter(effort);
+      if (!sets.length) return "";
+      return (
+        "<div>" +
+        join([...new Set(sets.map((z) => z.variant))], (k) => {
+          let same = sets.filter((z) => z.variant === k);
+          return (
+            "<b>" + esc(same[0].ex.name) + "</b>" + p(compactResults(same))
+          );
+        }) +
+        "</div>"
+      );
+    }) +
+    join(list.slice(1), (a) =>
+      btn(date(a.end) + " · " + count(a) + " sets", () => session(a)),
+    ) +
+    "</section>"
+  );
+}
 function start(l) {
   type = P.loop.includes(l) ? "strength" : "optional";
-  if (S.drafts[type]) return resume(type);
+  let old = S.drafts[type];
+  if (type === "strength") selected = l;
+  if (old?.l === l) return resume(type);
+  function activate(a) {
+    if (old) S.drafts[old.l] = old;
+    delete S.drafts[l];
+    delete S.deadline;
+    S.drafts[type] = a;
+    resume(type);
+  }
+  if (S.drafts[l]) return activate(S.drafts[l]);
   let bs = slots(l);
   bs.forEach((b, n) => {
     let k = oneDay[l + n];
@@ -542,7 +622,7 @@ function start(l) {
         makeSet(b),
       )),
   );
-  S.drafts[type] = {
+  activate({
     id: uid(),
     type,
     l,
@@ -553,8 +633,7 @@ function start(l) {
       bs.findIndex((b) => !missing(b.variant)),
     ),
     j: 0,
-  };
-  resume(type);
+  });
 }
 function resume(k) {
   let a = S.drafts[k];
@@ -610,9 +689,8 @@ function today() {
   let week = S.history.filter((a) => a.end >= +m),
     strong = week.filter((a) => a.type == "strength"),
     opt = week.filter((a) => a.type == "optional"),
-    l = S.next,
-    a = S.drafts.strength,
-    o = S.drafts.optional,
+    l = selected || S.next,
+    a = draftFor(l),
     bs = a?.slots || slots(l);
   return (
     split(
@@ -627,8 +705,26 @@ function today() {
         "<h1>Today</h1></div>",
       statusUI(),
     ) +
+    grid(
+      ...P.loop.map((k) =>
+        btn(
+          k + (draftFor(k) ? " •" : ""),
+          () => {
+            selected = k;
+            render();
+          },
+          l === k ? "on pick" : "pick",
+        ),
+      ),
+    ) +
     '<section class="hero"><img alt="" src="lift.svg">' +
-    tag(a ? "In progress" : "Up next · Strength") +
+    tag(
+      a
+        ? "In progress"
+        : l === S.next
+          ? "Up next · Strength"
+          : "Selected · Strength",
+    ) +
     "<h1>Workout " +
     l +
     "</h1>" +
@@ -639,6 +735,20 @@ function today() {
       start(l),
     ) +
     "</section>" +
+    recent(l) +
+    grid(
+      ...["Tue", "Thu"].map((k) =>
+        btn(
+          labelFor(k) +
+            "<small>" +
+            (draftFor(k) ? "Resume · " : "") +
+            (k === "Tue" ? "Shoulders & cuff" : "Hips, ankles & trunk") +
+            "</small>",
+          () => preview(k),
+          "extra",
+        ),
+      ),
+    ) +
     '<section class="card">' +
     split(
       "<h3>This week</h3>",
@@ -652,7 +762,6 @@ function today() {
         "<div>" +
         k +
         '<b class="' +
-        (S.days.includes(k) ? "preferred " : "") +
         (day == k ? "now " : "") +
         (strong.some((a) => date(a.end) == date(v)) ? "done" : "") +
         '">' +
@@ -666,14 +775,6 @@ function today() {
       p(opt.length + " optional"),
     ) +
     "</div></section>" +
-    (o
-      ? card(btn("Resume " + o.l + " · Optional", () => resume("optional")))
-      : P.optional.days[day] &&
-          !S.hidden[day] &&
-          S.skip[day] != date() &&
-          !opt.some((a) => a.l == day && date(a.end) == date())
-        ? optional(day)
-        : "") +
     (S.changed && now() - Math.max(S.changed, S.remind || 0) > 604800000
       ? card(
           "Back up your recent changes." +
@@ -701,34 +802,13 @@ function today() {
     join(
       [0, 3],
       (x) =>
-        tag(x ? "Lighter · 3 × 10–12" : "Heavy · 4 × 6–8") +
+        repTag(x ? "Lighter · 3 × 10–12" : "Heavy · 4 × 6–8") +
         '<div class="card list">' +
         join(bs.slice(x, x + 3), (b, n) =>
           line(b, x + n, () => demo(b.variant)),
         ) +
         "</div>",
     )
-  );
-}
-function optional(l) {
-  return card(
-    tag("Optional · " + l) +
-      "<h3>" +
-      (l == "Tue" ? "Shoulders & rotator cuff" : "Hips, ankles & trunk") +
-      "</h3>" +
-      btn("Review & start", () => preview(l)) +
-      grid(
-        btn("Skip today", () => {
-          S.skip[l] = date();
-          save();
-          render();
-        }),
-        btn("Hide " + l, () => {
-          S.hidden[l] = true;
-          save();
-          render();
-        }),
-      ),
   );
 }
 function preview(l) {
@@ -744,25 +824,23 @@ function plan() {
     "<h1>Plan</h1>" +
     title("Strength rotation") +
     grid(...P.loop.map((k) => btn(k, () => preview(k), k == l ? "on" : ""))) +
-    title("Optional days") +
+    title("Optional sessions") +
     grid(
       ...["Tue", "Thu"].map((k) =>
-        btn(
-          k == "Tue" ? "Tuesday" : "Thursday",
-          () => preview(k),
-          k == l ? "on" : "",
-        ),
+        btn(labelFor(k), () => preview(k), k == l ? "on" : ""),
       ),
     ) +
+    (draftFor(l) || !opt || bs.some((b) => !missing(b.variant))
+      ? primary((draftFor(l) ? "Resume " : "Start ") + labelFor(l), () =>
+          start(l),
+        )
+      : card("No movements available." + btn("Edit equipment", equipment))) +
+    recent(l) +
     (opt
       ? card(
-          check("Show on " + l, !S.hidden[l], (v) => {
-            S.hidden[l] = !v;
-            save();
-          }) +
-            p(
-              "Start with one easy round. Add a second only if comfortable. Use light resistance and controlled, pain-free motion. Check the band and secure its anchor. Stop if you feel pain. Skip the bell if your wrist or elbow hurts. Choose a hold if balance is a concern.",
-            ),
+          p(
+            "Start with one easy round. Add a second only if comfortable. Use light resistance and controlled, pain-free motion. Check the band and secure its anchor. Stop if you feel pain. Skip the bell if your wrist or elbow hurts. Choose a hold if balance is a concern.",
+          ),
         )
       : title("Workout " + l)) +
     '<div class="card list">' +
@@ -772,43 +850,12 @@ function plan() {
         line(b, n, () => swap(l, n, false)) + (b.issue ? p(b.issue) : ""),
     ) +
     "</div>" +
-    (opt
-      ? S.drafts.optional
-        ? primary("Resume " + S.drafts.optional.l, () => resume("optional"))
-        : bs.some((b) => !missing(b.variant))
-          ? primary("Start " + l + " session", () => start(l))
-          : card(
-              "No movements available." +
-                btn("Edit equipment", equipment) +
-                btn("Dismiss", () => go("Today")),
-            )
-      : l == S.next
-        ? primary("Start Workout " + l, () => start(l))
-        : "") +
     title("Preferences") +
     card(
       btn("Equipment · " + S.profile, equipment) +
         btn("Exercise library & exclusions", library) +
-        btn("Training days · " + S.days.join(", "), schedule) +
         btn("Log weighted wall sit", manual),
     )
-  );
-}
-function schedule() {
-  let a = [...S.days];
-  pop(
-    "Pick three days",
-    join(days, (k) =>
-      check(k, a.includes(k), (v) => {
-        a = v ? [...a, k] : a.filter((x) => x != k);
-      }),
-    ) +
-      primary("Save days", () => {
-        if (a.length != 3) return alert("Choose three days.");
-        S.days = days.filter((k) => a.includes(k));
-        save();
-        render();
-      }),
   );
 }
 function equipment() {
@@ -848,7 +895,7 @@ function equipment() {
       p(
         "Enter comma-separated weights in " +
           S.unit +
-          ". Use the pair list for matching dumbbells.",
+          ". Use per-hand dumbbell weights and total barbell weights including the bar.",
       ) +
       join(["db_pair", "db_one", "barbell", "plate", "added_load", "kb"], (k) =>
         field(nice(k), g[k + S.unit], (v) => {
@@ -979,14 +1026,13 @@ function swap(l, n, live) {
                     : "") +
                   (live
                     ? btn("Just today", () => choose(k, false))
-                    : (opt && !S.drafts.optional) ||
-                        (!opt && l == S.next && !S.drafts.strength)
-                      ? btn("Just today · Start " + l, () => choose(k, false))
+                    : !draftFor(l)
+                      ? btn("Just today · Start " + labelFor(l), () =>
+                          choose(k, false),
+                        )
                       : "") +
                   btn(
-                    opt
-                      ? "Save for this weekday"
-                      : "Make default for this slot",
+                    opt ? "Save for this option" : "Make default for this slot",
                     () => choose(k, true),
                   )) +
               btn(
@@ -1215,21 +1261,53 @@ const key = (z, s) => (z.ex.loadAxis == "shared" ? "load" : "load" + s),
   band = (z) => z.ex.basis == "band",
   load = (z) => !band(z) && z.ex.basis != "bodyweight",
   timeSet = (z) => z.ex.unit == "seconds";
+const isBar = (z) => z.ex.needs?.includes("barbell"),
+  bar = (z) => (z.unit === "kg" ? 20 : 45),
+  roundWeight = (x) => Number(x.toFixed(6)),
+  perSide = (z, w) => roundWeight((+w - bar(z)) / 2),
+  barText = (z, w) =>
+    perSide(z, w) +
+    " × " +
+    bar(z) +
+    " × " +
+    perSide(z, w) +
+    " (" +
+    Number(w) +
+    " " +
+    z.unit +
+    ")",
+  uneven = (z) => {
+    let v = z.values;
+    return (
+      (both(z) && v.loadLeft != v.loadRight) ||
+      (sides(z).length === 2 &&
+        (String(z.status.Left === "skip" ? "skip" : !!z.status.Left) !==
+          String(z.status.Right === "skip" ? "skip" : !!z.status.Right) ||
+          ["result", ...bandKeys].some((k) => v[k + "Left"] != v[k + "Right"])))
+    );
+  };
 function describe(z) {
-  return sides(z)
+  let v = z.values,
+    separate = uneven(z);
+  return (separate ? sides(z) : sides(z).slice(0, 1))
     .map((s) => {
-      let v = z.values,
-        w = v[key(z, s)],
-        a = s ? s + " " : "";
-      if (z.status[s] == "skip") return a + "skipped";
-      if (!z.status[s]) return a + "pending";
-      return (
-        a +
-        (load(z)
-          ? esc(both(z) && !s ? v.loadLeft + " / " + v.loadRight : w) +
+      let prefix = separate && s ? s + " " : "";
+      if (z.status[s] === "skip") return prefix + "skipped";
+      if (!z.status[s]) return prefix + "pending";
+      let w = v[key(z, s || "Left")];
+      let weight =
+        isBar(z) && +w >= bar(z)
+          ? barText(z, w)
+          : esc(
+              both(z) && !s && separate ? v.loadLeft + " / " + v.loadRight : w,
+            ) +
             " " +
             z.unit +
-            " × "
+            (both(z) && !separate ? " each" : "");
+      return (
+        prefix +
+        (load(z)
+          ? weight + " × "
           : band(z)
             ? esc(
                 bandKeys
@@ -1239,36 +1317,47 @@ function describe(z) {
               ) + " · "
             : "") +
         esc(v["result" + s]) +
-        (timeSet(z) ? " sec" : " reps")
+        (timeSet(z) ? " sec" : " reps") +
+        (s && !separate ? " per side" : "")
       );
     })
     .join(" · ");
 }
-function previous(z, n) {
-  let match = (q) =>
-    q?.variant == z.variant &&
-    q.block == z.block &&
-    q.ex.basis == z.ex.basis &&
-    q.ex.resultAxis == z.ex.resultAxis &&
-    q.unit == z.unit &&
+function matches(z, q) {
+  return (
+    q?.variant === z.variant &&
+    q.block === z.block &&
+    q.ex.basis === z.ex.basis &&
+    q.ex.resultAxis === z.ex.resultAxis &&
     effort(q) &&
-    !q.ambiguous;
+    !q.ambiguous
+  );
+}
+function previous(z, n) {
   let candidates = [
     ...S.history.flatMap((a) => a.slots.map((b) => b.sets[n])),
     ...d.slots[d.i].sets.slice(0, n).reverse(),
-  ].filter(match);
-  if (!candidates.length) return;
-  let best = clone(candidates[0]);
-  if (both(z) && sides(z).length == 2)
-    for (let side of sides(z)) {
-      let source = candidates.find((q) => +q.status[side] > 0);
-      if (source) {
-        best.status[side] = source.status[side];
-        for (let [k, v] of Object.entries(source.values))
-          if (k.endsWith(side)) best.values[k] = v;
-      }
-    }
-  return best;
+  ];
+  return candidates.find(
+    (q) =>
+      matches(z, q) &&
+      q.unit === z.unit &&
+      complete(q) &&
+      !uneven(q) &&
+      (!isBar(q) || +q.values.load >= bar(q)),
+  );
+}
+function lastResults(z) {
+  for (let a of S.history) {
+    let sets = all(a).filter((q) => matches(z, q));
+    if (sets.length)
+      return detail(
+        "Last · " + date(a.end) + " · " + describe(sets[0]),
+        join(sets, (q) => p(describe(q))) +
+          btn("Full session", () => session(a)),
+      );
+  }
+  return "";
 }
 function work() {
   d = S.drafts[type];
@@ -1281,7 +1370,7 @@ function work() {
     opt = type == "optional";
   if (!r.prefilled || (!r.cleared && !Object.keys(r.values).length && prev)) {
     r.prefilled = true;
-    if (prev && !Object.keys(r.values).length) {
+    if (prev && !r.cleared && !Object.keys(r.values).length) {
       for (let s of sides(prev))
         if (+prev.status[s] > 0) {
           for (let [k, v] of Object.entries(prev.values))
@@ -1293,7 +1382,7 @@ function work() {
   return (
     split(
       btn("‹ Today", () => go("Today"), "text"),
-      tag((opt ? "Optional " : type == "manual" ? "" : "Workout ") + d.l),
+      tag(labelFor(d.l)),
       btn("Finish", finishPrompt),
     ) +
     '<div id="rest"></div>' +
@@ -1315,7 +1404,10 @@ function work() {
     ) +
     title(esc(e.name)) +
     split(
-      tag(target({ ...b, variant: r.variant })),
+      repTag(
+        (b.block === "H" ? "Heavy · " : b.block === "V" ? "Lighter · " : "") +
+          target({ ...b, variant: r.variant }),
+      ),
       btn("Equipment", equipment, "text"),
     ) +
     btn(
@@ -1326,7 +1418,7 @@ function work() {
       "guide",
     ) +
     p(esc(cues[family(r.variant)])) +
-    (prev ? p("Last · " + describe(prev)) : "") +
+    lastResults(r) +
     '<section class="card stack logbox">' +
     grid(
       ...b.sets.map((z, n) =>
@@ -1343,7 +1435,7 @@ function work() {
         (opt ? "Round " : "Set ") +
         (j + 1) +
         " · " +
-        esc(nice(e.basis)) +
+        (isBar(r) ? "Barbell" : both(r) ? "Per hand" : esc(nice(e.basis))) +
         "</b>",
       type != "manual" ? btn("Swap", () => swap(d.l, i, true)) : "",
     ) +
@@ -1393,149 +1485,159 @@ function work() {
     btn("Discard session", discard, "text danger")
   );
 }
-function entry(z, hist = false) {
+function entry(z, hist = false, editSet) {
   let v = z.values,
-    e = z.ex,
-    a = sides(z);
+    a = sides(z),
+    prefix = hist ? "edit" : "num",
+    id = prefix + "preview";
+  const persist = () => {
+    if (!hist) save();
+  };
+  if (uneven(z) || (!hist && effort(z))) {
+    return (
+      p("This older set contains separate results. " + describe(z)) +
+      btn("Replace with one entry", () => {
+        if (
+          !confirm(
+            "Clear this set’s separate entries and enter one matching result?",
+          )
+        )
+          return;
+        z.values = {};
+        z.status = {};
+        z.cleared = true;
+        persist();
+        if (hist) editSet(z);
+        else render();
+      })
+    );
+  }
+  function mirror(k, x) {
+    for (let side of a) v[k + side] = x;
+    persist();
+  }
+  function previewText() {
+    let w = v[key(z, "Left")];
+    if (isBar(z) && +w > 0 && +w < bar(z))
+      return (
+        "Saved total · " +
+        Number(w) +
+        " " +
+        z.unit +
+        ". Enter a new side load to replace."
+      );
+    if (isBar(z))
+      return w !== "" && +w >= bar(z)
+        ? barText(z, w)
+        : bar(z) + " " + z.unit + " bar · Enter weight per side";
+    return +w > 0
+      ? esc(w) + " " + z.unit + " in each hand"
+      : "Same weight in both hands";
+  }
   function number(k, label) {
-    let id = (hist ? "edit" : "num") + k;
+    let input = prefix + k,
+      weight = k === "load",
+      value = weight ? v[key(z, "Left")] : v["result" + a[0]];
+    if (weight && isBar(z) && value != null && value !== "")
+      value = +value >= bar(z) ? perSide(z, value) : "";
     function update(x) {
-      v[k] = x;
-      if (!hist) save();
+      if (weight) {
+        if (both(z)) v.loadLeft = v.loadRight = x;
+        else
+          v.load =
+            isBar(z) && x !== ""
+              ? +x >= 0
+                ? String(roundWeight(2 * x + bar(z)))
+                : ""
+              : x;
+        let out = document.getElementById(id);
+        if (out) out.innerHTML = previewText();
+        persist();
+      } else mirror("result", x);
     }
-    function step(m) {
-      let el = document.getElementById(id);
-      el.value = Math.max(0, +el.value + m);
+    function step(n) {
+      let el = document.getElementById(input);
+      el.value = Math.max(0, +el.value + n);
       update(el.value);
     }
     return (
       "<div>" +
-      field(label, v[k], update, true).replace(
+      field(label, value, update, true).replace(
         "<input",
-        '<input id="' + id + '"',
+        '<input id="' + input + '"',
       ) +
       grid(
-        btn("−", () => step(-1)).replace(
-          "<button",
-          '<button aria-label="Decrease ' + esc(label) + '"',
-        ),
-        btn("+", () => step(1)).replace(
-          "<button",
-          '<button aria-label="Increase ' + esc(label) + '"',
+        ...[-1, 1].map((n) =>
+          btn(n < 0 ? "−" : "+", () => step(n)).replace(
+            "<button",
+            '<button aria-label="' +
+              (n < 0 ? "Decrease " : "Increase ") +
+              esc(label) +
+              '"',
+          ),
         ),
       ) +
-      "</div>"
-    );
-  }
-  function column(s) {
-    let side =
-      s + " " + nice(e.resultAxis).replace("anchorSide", "anchor side");
-    return (
-      '<div class="stack">' +
-      (s ? "<b>" + esc(side) + "</b>" : "") +
-      (z.status[s] && !hist
-        ? p(
-            z.status[s] == "skip"
-              ? "Skipped"
-              : "Saved · " +
-                  (load(z) ? esc(v[key(z, s)]) + " " + z.unit + " × " : "") +
-                  esc(v["result" + s]) +
-                  (timeSet(z) ? " sec" : " reps"),
-          ) +
-          btn("Edit " + s, () => {
-            delete z.status[s];
-            save();
-            render();
-          })
-        : (band(z)
-            ? p(esc(e.setup)) +
-              join(bandKeys, (k) =>
-                field(s + " " + k, v[k + s], (x) => {
-                  v[k + s] = x;
-                  if (!hist) save();
-                }),
-              )
-            : both(z) && s
-              ? number(key(z, s), s + " hand · " + z.unit)
-              : "") +
-          number(
-            "result" + s,
-            (s || "") + (timeSet(z) ? " seconds" : " reps"),
-          ) +
-          (timeSet(z) && !hist
-            ? btn("Time " + (s || "hold"), () => clock(z, s))
-            : "") +
-          (s && !hist
-            ? btn("Log " + s, () => log([s])) +
-              btn(
-                "Skip " + s,
-                () => {
-                  z.status[s] = "skip";
-                  if (finished(z)) advance();
-                  else {
-                    save();
-                    render();
-                  }
-                },
-                "text",
-              )
-            : "") +
-          (hist
-            ? check(
-                "Skipped " + s,
-                z.status[s] == "skip",
-                (on) => (z.status[s] = on ? "skip" : now()),
-              )
-            : "")) +
       "</div>"
     );
   }
   return (
     (load(z)
-      ? select("Unit", ["lb", "kg"], z.unit, (u) => {
-          if (effort(z) && !hist) {
-            alert("Edit the saved side first.");
-            render();
+      ? '<div class="loadline">' +
+        select("Unit", ["lb", "kg"], z.unit, (u) => {
+          if (
+            Object.keys(v).some((k) => k.startsWith("load") && v[k]) &&
+            !confirm("Clear the current weight and change units?")
+          ) {
+            document.querySelector(
+              hist ? "dialog select" : ".logbox select",
+            ).value = z.unit;
             return;
           }
-          if (
-            !hist &&
-            Object.keys(v).some((k) => k.startsWith("load") && v[k])
-          ) {
-            if (!confirm("Clear the current weights and change units?"))
-              return render();
-            for (let k in v) if (k.startsWith("load")) delete v[k];
-          }
+          for (let k in v) if (k.startsWith("load")) delete v[k];
           z.unit = u;
-          if (!hist) {
-            save();
-            render();
-          }
+          persist();
+          if (hist) editSet(z);
+          else render();
         }) +
-        (both(z)
-          ? a.length == 1
-            ? grid(
-                number("loadLeft", "Left hand"),
-                number("loadRight", "Right hand"),
-              )
-            : ""
-          : "")
-      : "") +
-    (load(z) && !both(z) && a.length == 1
-      ? '<div class="inputpair">' +
-        number("load", nice(e.basis) + " weight") +
-        column("") +
+        (isBar(z) || z.ex.loadAxis === "hands"
+          ? '<output id="' + id + '">' + previewText() + "</output>"
+          : "") +
         "</div>"
-      : (load(z) && !both(z) ? number("load", nice(e.basis) + " weight") : "") +
-        grid(...a.map(column))) +
-    (!hist && a.length == 2
-      ? row(
-          ...["Same both sides", "Left → Right", "Right → Left"].map((l, n) =>
-            btn(l, () => copySide(z, n == 2 ? "Right" : "Left")),
-          ),
+      : "") +
+    (band(z)
+      ? p(esc(z.ex.setup)) +
+        join(bandKeys, (k) => field(k, v[k + a[0]], (x) => mirror(k, x)))
+      : "") +
+    '<div class="inputpair">' +
+    (load(z)
+      ? number(
+          "load",
+          (isBar(z)
+            ? "Per side"
+            : both(z)
+              ? "Per hand"
+              : z.ex.basis === "added"
+                ? "Added"
+                : "Weight") +
+            " · " +
+            z.unit,
         )
       : "") +
-    (!hist ? primary("Log set", () => log(a.filter((s) => !z.status[s]))) : "")
+    number(
+      "result",
+      (timeSet(z) ? "Seconds" : "Reps") + (a.length > 1 ? " per side" : ""),
+    ) +
+    "</div>" +
+    (hist
+      ? check(
+          "Skipped",
+          a.every((s) => z.status[s] === "skip"),
+          (on) => {
+            for (let s of a) z.status[s] = on ? "skip" : now();
+          },
+        )
+      : (timeSet(z) ? btn("Time hold", () => clock(z, "")) : "") +
+        primary("Log set", () => log(a)))
   );
 }
 function good(z, s) {
@@ -1553,29 +1655,11 @@ function good(z, s) {
       ["Type", "ID", "Label", "Anchor"].every((k) => v[k + s]?.trim()))
   );
 }
-function copySide(z, s) {
-  let other = s == "Left" ? "Right" : "Left",
-    v = z.values;
-  if (!good(z, s)) return alert("Complete " + s + " first.");
-  let keys = Object.keys(v).filter((k) => k.endsWith(s));
-  if (
-    (z.status[other] ||
-      keys.some(
-        (k) => v[k.replace(s, other)] && v[k.replace(s, other)] != v[k],
-      )) &&
-    !confirm("Replace " + other + "?")
-  )
-    return;
-  keys.forEach((k) => (v[k.replace(s, other)] = v[k]));
-  delete z.status[other];
-  save();
-  render();
-}
 function log(a) {
   if (now() - lastTap < 380) return;
   if (!a.length || !a.every((s) => good(r, s)))
     return alert(
-      "Enter the actual load and result for each selected side. Include band type, ID, label and anchor for bands.",
+      "Check the weight and result. Include band type, ID, label and anchor for bands.",
     );
   lastTap = now();
   a.forEach((s) => (r.status[s] = now()));
@@ -1640,7 +1724,8 @@ function clock(z, s) {
       ) +
       primary("Confirm elapsed time", () => {
         pauseClock();
-        z.values["result" + s] = String(Math.floor(elapsed(S.clock)));
+        for (let side of sides(z))
+          z.values["result" + side] = String(Math.floor(elapsed(S.clock)));
         delete S.clock;
         save();
         render();
@@ -1727,6 +1812,7 @@ function finish() {
   if (type == "strength")
     S.next = P.loop[(P.loop.indexOf(d.l) + 1) % P.loop.length];
   S.history.unshift(d);
+  if (type === "strength") selected = null;
   let a = d;
   clearDraft();
   pop(
@@ -1768,10 +1854,9 @@ function increase(b) {
         "Next option · " +
           esc(z.ex.name) +
           " " +
-          next +
-          " " +
-          z.unit +
-          (both(z) ? " per side" : ""),
+          (isBar(z)
+            ? barText(z, next)
+            : next + " " + z.unit + (both(z) ? " per hand" : "")),
       )
     : "";
 }
@@ -1792,7 +1877,7 @@ function summary(a) {
 }
 function session(a) {
   pop(
-    esc(a.l) + " history",
+    labelFor(a.l) + " history",
     summary(a) +
       p(esc(a.note)) +
       join(a.slots, (b, n) =>
@@ -1822,21 +1907,26 @@ function session(a) {
 }
 function correct(a, b, m) {
   let z = clone(b.sets[m]);
-  pop(
-    esc(z.ex.name),
-    entry(z, true) +
-      primary("Save correction", () => {
-        for (let s of sides(z)) {
-          if (z.status[s] == "skip") continue;
-          if (!good(z, s)) return alert("Complete or skip each result.");
-          z.status[s] = now();
-        }
-        b.sets[m] = z;
-        save();
-        render();
-        session(a);
-      }),
-  );
+  editSet(z);
+  function editSet(z) {
+    pop(
+      esc(z.ex.name),
+      entry(z, true, editSet) +
+        (uneven(z)
+          ? ""
+          : primary("Save correction", () => {
+              for (let s of sides(z)) {
+                if (z.status[s] == "skip") continue;
+                if (!good(z, s)) return alert("Complete or skip each result.");
+                z.status[s] = now();
+              }
+              b.sets[m] = z;
+              save();
+              render();
+              session(a);
+            })),
+    );
+  }
 }
 function chart(a, unit) {
   return (
@@ -1857,15 +1947,19 @@ function trends() {
   for (let a of S.history.slice().reverse())
     for (let z of all(a))
       if (!z.ambiguous)
-        for (let s of sides(z))
+        for (let s of uneven(z) ? sides(z) : sides(z).slice(0, 1))
           if (+z.status[s] > 0) {
             let v = z.values;
-            for (let axis of !s && both(z) ? ["Left", "Right"] : [s]) {
+            for (let axis of !s && both(z)
+              ? uneven(z)
+                ? ["Left", "Right"]
+                : ["Left"]
+              : [s]) {
               let u = load(z) ? z.unit : timeSet(z) ? "sec" : "reps",
                 name = [
                   z.ex.name,
                   z.block,
-                  axis,
+                  uneven(z) ? axis : "",
                   u,
                   ...(band(z) ? bandKeys.map((k) => v[k + s]) : []),
                 ]
@@ -1933,7 +2027,7 @@ function progress() {
           (a) =>
             card(
               btn(
-                esc(a.l) +
+                labelFor(a.l) +
                   " · " +
                   date(a.end) +
                   (partial(a) ? " · Partial" : ""),
@@ -2023,7 +2117,7 @@ function csv() {
           new Date(a.end).toISOString(),
           a.id,
           a.type,
-          a.l,
+          labelFor(a.l),
           n + 1,
           m + 1,
           z.id,
@@ -2123,6 +2217,7 @@ async function restore(file) {
               await write(a);
               committed = a.revision;
               S = a;
+              selected = S.drafts.strength?.l;
               tab = S.next;
               go("Today");
             } catch {
