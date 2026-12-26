@@ -1,10 +1,12 @@
 {
-  "version": 7,
+  "version": 8,
   "loop": [
     "A",
     "B",
     "C",
-    "D"
+    "D",
+    "E",
+    "F"
   ],
   "start": "A",
   "defaultDays": [
@@ -84,6 +86,22 @@
       "squat",
       "ohp",
       "row"
+    ],
+    "E": [
+      "dead",
+      "bench",
+      "chin",
+      "split",
+      "db_tri",
+      "db_row"
+    ],
+    "F": [
+      "squat",
+      "ohp",
+      "row",
+      "db_dead",
+      "bb_bench",
+      "bw_chin"
     ]
   },
   "patternRegion": {

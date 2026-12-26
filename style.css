@@ -722,3 +722,11 @@ output {
     gap: 5px;
   }
 }
+
+.grid:has(.pick) {
+  gap: 5px;
+}
+.grid .pick {
+  padding-inline: 0;
+  white-space: nowrap;
+}
