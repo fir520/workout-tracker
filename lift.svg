@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 210 180">
+<defs>
+<linearGradient id="a" x2="0" y2="1"><stop stop-color="#77787f"/><stop offset=".18" stop-color="#2a2b31"/><stop offset=".72" stop-color="#131419"/><stop offset="1" stop-color="#08090b"/></linearGradient>
+<linearGradient id="b" x2="0" y2="1"><stop stop-color="#fcfbfe"/><stop offset=".2" stop-color="#fff"/><stop offset=".55" stop-color="#bfbfc7"/><stop offset="1" stop-color="#62626c"/></linearGradient>
+<g id="plate"><path d="M0 -46H16A23 46 0 0 1 16 46H0Z" fill="url(#a)" stroke="#08080a" stroke-width="2"/><ellipse rx="23" ry="46" fill="#35363c" stroke="#111114" stroke-width="2"/><ellipse rx="18" ry="39" fill="#16171c" stroke="#71727a"/><path d="M-21 0A21 44 0 0 1 0 -44" stroke="#e9e9ed" stroke-width="2" fill="none"/></g>
+<pattern id="dots" width="6" height="6" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="#ff5364"/></pattern></defs>
+<circle cx="117" cy="87" r="69" fill="#dd202e"/><circle cx="144" cy="97" r="61" fill="url(#dots)"/>
+<path d="M15 95L95 15M128 165L198 95M138 165L198 105" stroke="#ff5e67" stroke-width="2"/>
+<g transform="translate(106 88) rotate(-32) skewY(10) scale(.89 .95)">
+<use href="#plate" x="67" transform="scale(.88)"/><use href="#plate" x="40"/>
+<rect x="-65" y="-10" width="110" height="20" rx="6" fill="url(#b)" stroke="#111113" stroke-width="2"/>
+<path d="M-30 -6H35" stroke="white" stroke-width="3"/><path d="M-35 0H36" stroke="#121217" stroke-opacity=".35" stroke-width="17" stroke-dasharray="1 2"/><use href="#plate" x="-65"/><use href="#plate" x="-96" transform="scale(.88)"/>
+<g transform="translate(-85) scale(.47 1)">
+ <circle r="34" fill="#f12738" stroke="#ff6867" stroke-width="1"/>
+ <g fill="none" stroke="#230c11" stroke-width="4.5" stroke-linecap="round">
+ <path d="M-15 -19Q0 -29 15 -19"/><path d="M-15 -19Q0 -29 15 -19" transform="rotate(120)"/><path d="M-15 -19Q0 -29 15 -19" transform="rotate(240)"/>
+ </g>
+ <circle r="20" fill="#141416"/><path d="M2 -19L-14 3H-2L-7 18L15 -5H3L9 -19Z" fill="#fafafa"/>
+</g></g></svg>

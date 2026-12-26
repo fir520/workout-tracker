@@ -1,0 +1,660 @@
+{
+  "version": 7,
+  "loop": [
+    "A",
+    "B",
+    "C",
+    "D"
+  ],
+  "start": "A",
+  "defaultDays": [
+    "Mon",
+    "Wed",
+    "Fri"
+  ],
+  "manualExercises": [
+    {
+      "id": "weighted_wall_sit",
+      "name": "Weighted wall sit",
+      "unit": "seconds",
+      "basis": "added",
+      "needs": [
+        "wall",
+        "added_load"
+      ]
+    }
+  ],
+  "blocks": {
+    "H": {
+      "sets": 4,
+      "minReps": 6,
+      "maxReps": 8
+    },
+    "V": {
+      "sets": 3,
+      "minReps": 10,
+      "maxReps": 12
+    }
+  },
+  "positions": [
+    "H",
+    "H",
+    "H",
+    "V",
+    "V",
+    "V"
+  ],
+  "regions": [
+    "lower",
+    "upper",
+    "upper",
+    "lower",
+    "upper",
+    "upper"
+  ],
+  "templates": {
+    "A": [
+      "dead",
+      "bench",
+      "chin",
+      "lunge",
+      "db_tri",
+      "high"
+    ],
+    "B": [
+      "squat",
+      "ohp",
+      "row",
+      "bridge",
+      "dip",
+      "curl"
+    ],
+    "C": [
+      "lunge",
+      "db_tri",
+      "high",
+      "dead",
+      "bench",
+      "chin"
+    ],
+    "D": [
+      "bridge",
+      "dip",
+      "curl",
+      "squat",
+      "ohp",
+      "row"
+    ]
+  },
+  "patternRegion": {
+    "hinge": "lower",
+    "chest_press": "upper",
+    "vertical_pull": "upper",
+    "single_leg": "lower",
+    "elbow_extension": "upper",
+    "high_pull": "upper",
+    "squat": "lower",
+    "overhead_press": "upper",
+    "horizontal_pull": "upper",
+    "hip_extension": "lower",
+    "dip": "upper",
+    "elbow_flexion": "upper"
+  },
+  "exercises": {
+    "dead": {
+      "name": "Barbell deadlift",
+      "pattern": "hinge",
+      "basis": "total",
+      "needs": [
+        "barbell"
+      ],
+      "blocks": [
+        "H",
+        "V"
+      ],
+      "loadAxis": "shared",
+      "resultAxis": "shared"
+    },
+    "db_dead": {
+      "name": "Dumbbell deadlift",
+      "pattern": "hinge",
+      "basis": "per_hand",
+      "needs": [
+        "db_pair"
+      ],
+      "blocks": [
+        "H",
+        "V"
+      ],
+      "loadAxis": "hands",
+      "resultAxis": "shared"
+    },
+    "bench": {
+      "name": "Dumbbell bench press",
+      "pattern": "chest_press",
+      "basis": "per_hand",
+      "needs": [
+        "db_pair",
+        "bench"
+      ],
+      "blocks": [
+        "H",
+        "V"
+      ],
+      "loadAxis": "hands",
+      "resultAxis": "arm"
+    },
+    "bb_bench": {
+      "name": "Barbell bench press",
+      "pattern": "chest_press",
+      "basis": "total",
+      "needs": [
+        "barbell",
+        "bench",
+        "rack"
+      ],
+      "blocks": [
+        "H",
+        "V"
+      ],
+      "loadAxis": "shared",
+      "resultAxis": "shared"
+    },
+    "db_floor": {
+      "name": "Dumbbell floor press",
+      "pattern": "chest_press",
+      "basis": "per_hand",
+      "needs": [
+        "db_pair",
+        "floor"
+      ],
+      "blocks": [
+        "H",
+        "V"
+      ],
+      "loadAxis": "hands",
+      "resultAxis": "arm"
+    },
+    "pushup": {
+      "name": "Push-up",
+      "pattern": "chest_press",
+      "basis": "bodyweight",
+      "needs": [
+        "floor"
+      ],
+      "blocks": [
+        "V"
+      ],
+      "loadAxis": "none",
+      "resultAxis": "shared"
+    },
+    "chin": {
+      "name": "Weighted chin-up",
+      "pattern": "vertical_pull",
+      "basis": "added",
+      "needs": [
+        "pullup_bar",
+        "added_load"
+      ],
+      "blocks": [
+        "H",
+        "V"
+      ],
+      "loadAxis": "shared",
+      "resultAxis": "shared"
+    },
+    "bw_chin": {
+      "name": "Bodyweight chin-up",
+      "pattern": "vertical_pull",
+      "basis": "bodyweight",
+      "needs": [
+        "pullup_bar"
+      ],
+      "blocks": [
+        "H",
+        "V"
+      ],
+      "loadAxis": "none",
+      "resultAxis": "shared"
+    },
+    "lunge": {
+      "name": "Alternating reverse barbell lunge",
+      "pattern": "single_leg",
+      "basis": "total",
+      "needs": [
+        "barbell",
+        "rack",
+        "step_back"
+      ],
+      "blocks": [
+        "H",
+        "V"
+      ],
+      "loadAxis": "shared",
+      "resultAxis": "leg"
+    },
+    "split": {
+      "name": "Stationary dumbbell split squat",
+      "pattern": "single_leg",
+      "basis": "per_hand",
+      "needs": [
+        "db_pair",
+        "split_stance"
+      ],
+      "blocks": [
+        "H",
+        "V"
+      ],
+      "loadAxis": "hands",
+      "resultAxis": "leg"
+    },
+    "db_tri": {
+      "name": "Lying dumbbell triceps extension",
+      "pattern": "elbow_extension",
+      "basis": "per_hand",
+      "needs": [
+        "db_pair",
+        "bench"
+      ],
+      "blocks": [
+        "H",
+        "V"
+      ],
+      "loadAxis": "hands",
+      "resultAxis": "arm"
+    },
+    "high": {
+      "name": "Dumbbell high pull",
+      "pattern": "high_pull",
+      "basis": "per_hand",
+      "needs": [
+        "db_pair"
+      ],
+      "blocks": [
+        "H",
+        "V"
+      ],
+      "loadAxis": "hands",
+      "resultAxis": "arm"
+    },
+    "bb_high": {
+      "name": "Barbell high pull",
+      "pattern": "high_pull",
+      "basis": "total",
+      "needs": [
+        "barbell"
+      ],
+      "blocks": [
+        "H",
+        "V"
+      ],
+      "loadAxis": "shared",
+      "resultAxis": "shared"
+    },
+    "squat": {
+      "name": "Barbell squat",
+      "pattern": "squat",
+      "basis": "total",
+      "needs": [
+        "barbell",
+        "rack"
+      ],
+      "blocks": [
+        "H",
+        "V"
+      ],
+      "loadAxis": "shared",
+      "resultAxis": "shared"
+    },
+    "db_squat": {
+      "name": "Double dumbbell front squat",
+      "pattern": "squat",
+      "basis": "per_hand",
+      "needs": [
+        "db_pair"
+      ],
+      "blocks": [
+        "H",
+        "V"
+      ],
+      "loadAxis": "hands",
+      "resultAxis": "shared"
+    },
+    "ohp": {
+      "name": "Barbell overhead press",
+      "pattern": "overhead_press",
+      "basis": "total",
+      "needs": [
+        "barbell",
+        "rack",
+        "overhead"
+      ],
+      "blocks": [
+        "H",
+        "V"
+      ],
+      "loadAxis": "shared",
+      "resultAxis": "shared"
+    },
+    "db_ohp": {
+      "name": "Dumbbell overhead press",
+      "pattern": "overhead_press",
+      "basis": "per_hand",
+      "needs": [
+        "db_pair",
+        "overhead"
+      ],
+      "blocks": [
+        "H",
+        "V"
+      ],
+      "loadAxis": "hands",
+      "resultAxis": "arm"
+    },
+    "row": {
+      "name": "Barbell row",
+      "pattern": "horizontal_pull",
+      "basis": "total",
+      "needs": [
+        "barbell"
+      ],
+      "blocks": [
+        "H",
+        "V"
+      ],
+      "loadAxis": "shared",
+      "resultAxis": "shared"
+    },
+    "db_row": {
+      "name": "One-arm dumbbell row",
+      "pattern": "horizontal_pull",
+      "basis": "single",
+      "needs": [
+        "db_one"
+      ],
+      "blocks": [
+        "H",
+        "V"
+      ],
+      "loadAxis": "workingSide",
+      "resultAxis": "arm"
+    },
+    "bridge": {
+      "name": "Dumbbell floor glute bridge",
+      "pattern": "hip_extension",
+      "basis": "single",
+      "needs": [
+        "db_one",
+        "floor"
+      ],
+      "blocks": [
+        "H",
+        "V"
+      ],
+      "loadAxis": "shared",
+      "resultAxis": "shared"
+    },
+    "plate_bridge": {
+      "name": "Plate floor glute bridge",
+      "pattern": "hip_extension",
+      "basis": "single",
+      "needs": [
+        "plate",
+        "floor"
+      ],
+      "blocks": [
+        "H",
+        "V"
+      ],
+      "loadAxis": "shared",
+      "resultAxis": "shared"
+    },
+    "dip": {
+      "name": "Weighted dip",
+      "pattern": "dip",
+      "basis": "added",
+      "needs": [
+        "dip_station",
+        "added_load"
+      ],
+      "blocks": [
+        "H",
+        "V"
+      ],
+      "loadAxis": "shared",
+      "resultAxis": "shared"
+    },
+    "bw_dip": {
+      "name": "Bodyweight dip",
+      "pattern": "dip",
+      "basis": "bodyweight",
+      "needs": [
+        "dip_station"
+      ],
+      "blocks": [
+        "H",
+        "V"
+      ],
+      "loadAxis": "none",
+      "resultAxis": "shared"
+    },
+    "curl": {
+      "name": "Barbell curl",
+      "pattern": "elbow_flexion",
+      "basis": "total",
+      "needs": [
+        "barbell"
+      ],
+      "blocks": [
+        "H",
+        "V"
+      ],
+      "loadAxis": "shared",
+      "resultAxis": "shared"
+    },
+    "db_curl": {
+      "name": "Dumbbell curl",
+      "pattern": "elbow_flexion",
+      "basis": "per_hand",
+      "needs": [
+        "db_pair"
+      ],
+      "blocks": [
+        "H",
+        "V"
+      ],
+      "loadAxis": "hands",
+      "resultAxis": "arm"
+    },
+    "db_tri_one": {
+      "name": "Single-arm lying dumbbell triceps extension",
+      "pattern": "elbow_extension",
+      "basis": "single",
+      "needs": [
+        "db_one",
+        "bench"
+      ],
+      "blocks": [
+        "H",
+        "V"
+      ],
+      "loadAxis": "workingSide",
+      "resultAxis": "arm"
+    }
+  },
+  "strengthExcludes": [
+    "kb",
+    "long_band",
+    "mini_band"
+  ],
+  "optional": {
+    "advancesRotation": false,
+    "countsForStrengthGoal": false,
+    "autoIncrease": false,
+    "carryMissedForward": false,
+    "defaultRounds": 1,
+    "maxRounds": 2,
+    "days": {
+      "Tue": [
+        "external_rotation",
+        "internal_rotation",
+        "wall_plus",
+        "suitcase_hold"
+      ],
+      "Thu": [
+        "abduction",
+        "dorsiflex",
+        "eversion",
+        "suitcase_march"
+      ]
+    },
+    "exercises": {
+      "external_rotation": {
+        "name": "Band external rotation",
+        "target": 10,
+        "unit": "reps",
+        "basis": "band",
+        "needs": [
+          "long_band",
+          "elbow_anchor"
+        ],
+        "setup": "Elbow at side. Anchor across the body.",
+        "loadAxis": "workingSide",
+        "resultAxis": "arm"
+      },
+      "internal_rotation": {
+        "name": "Band internal rotation",
+        "target": 10,
+        "unit": "reps",
+        "basis": "band",
+        "needs": [
+          "long_band",
+          "elbow_anchor"
+        ],
+        "setup": "Elbow at side. Anchor on the working side.",
+        "loadAxis": "workingSide",
+        "resultAxis": "arm"
+      },
+      "wall_plus": {
+        "name": "Wall push-up plus",
+        "target": 8,
+        "unit": "reps",
+        "basis": "bodyweight",
+        "needs": [
+          "wall"
+        ],
+        "setup": "Reach forward at the top.",
+        "loadAxis": "none",
+        "resultAxis": "shared"
+      },
+      "suitcase_hold": {
+        "name": "Kettlebell suitcase hold",
+        "target": 20,
+        "unit": "seconds",
+        "basis": "single",
+        "needs": [
+          "kb"
+        ],
+        "setup": "Stand tall. Time each hand independently.",
+        "loadAxis": "workingSide",
+        "resultAxis": "arm"
+      },
+      "abduction": {
+        "name": "Standing band hip abduction",
+        "target": 10,
+        "unit": "reps",
+        "basis": "band",
+        "needs": [
+          "mini_band",
+          "support"
+        ],
+        "setup": "Loop above knees. Use support.",
+        "loadAxis": "workingSide",
+        "resultAxis": "leg"
+      },
+      "dorsiflex": {
+        "name": "Seated band dorsiflexion",
+        "target": 10,
+        "unit": "reps",
+        "basis": "band",
+        "needs": [
+          "long_band",
+          "low_anchor",
+          "seat"
+        ],
+        "setup": "Anchor in front. Draw toes up.",
+        "loadAxis": "workingSide",
+        "resultAxis": "foot"
+      },
+      "eversion": {
+        "name": "Seated band eversion",
+        "target": 10,
+        "unit": "reps",
+        "basis": "band",
+        "needs": [
+          "long_band",
+          "low_anchor",
+          "seat"
+        ],
+        "setup": "Anchor toward midline. Move foot outward.",
+        "loadAxis": "workingSide",
+        "resultAxis": "foot"
+      },
+      "suitcase_march": {
+        "name": "Kettlebell suitcase march",
+        "target": 20,
+        "unit": "seconds",
+        "basis": "single",
+        "needs": [
+          "kb",
+          "march_space"
+        ],
+        "setup": "March in place. Time each hand independently.",
+        "alternative": "suitcase_hold",
+        "loadAxis": "workingSide",
+        "resultAxis": "arm"
+      },
+      "dead_bug": {
+        "name": "Dead bug",
+        "target": 6,
+        "unit": "reps",
+        "basis": "bodyweight",
+        "needs": [
+          "floor"
+        ],
+        "setup": "Count by moving leg. Extend the opposite arm.",
+        "loadAxis": "none",
+        "resultAxis": "leg"
+      },
+      "pallof": {
+        "name": "Band Pallof press",
+        "target": 8,
+        "unit": "reps",
+        "basis": "band",
+        "needs": [
+          "long_band",
+          "chest_anchor"
+        ],
+        "setup": "Count by the side facing the anchor.",
+        "loadAxis": "workingSide",
+        "resultAxis": "anchorSide"
+      }
+    },
+    "choices": {
+      "Tue": {
+        "slot": 4,
+        "alternative": "dead_bug"
+      },
+      "Thu": {
+        "slot": 4,
+        "alternative": "pallof"
+      }
+    }
+  },
+  "entryDefaults": {
+    "copyAcrossSides": false,
+    "setCountPerPair": 1,
+    "bodyWeightAxis": "shared",
+    "blankIsZero": false
+  }
+}
